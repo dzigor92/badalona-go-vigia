@@ -1,0 +1,44 @@
+# Mira las noticias de pokemongo.com en español y lanza el flujo «Anuncio nuevo» del generador por cada una nueva.
+# Las noticias de eventos salen casi siempre a las 10:00 o a las 13:00 de California (19:00 o 22:00 en España):
+# en esas franjas mira cada minuto; el resto del día, cada 5 minutos (GitHub puede retrasar las programadas).
+name: Vigía de anuncios
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+    # franjas: arranca a las :50 de las horas UTC en que empiezan, con horario de verano y sin él
+    - cron: '50 16,17,19,20 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: vigia
+
+permissions:
+  contents: write
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+      # una ejecución que esperaba en cola tiene que ver lo que apuntó la anterior
+      - run: git pull --ff-only
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Mirar las noticias
+        env:
+          DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
+          DESTINO: ${{ secrets.DESTINO }}
+        run: node vigia.mjs ${{ github.event.schedule == '50 16,17,19,20 * * *' && '--franja' || '' }}
+
+      - name: Guardar lo visto
+        if: always()
+        run: |
+          git config user.name "vigia"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vistas.json
+          git diff --cached --quiet || (git commit -m "Noticias vistas" && git push)
