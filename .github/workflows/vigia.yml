@@ -9,6 +9,10 @@ on:
     # franjas: arranca a las :50 de las horas UTC en que empiezan, con horario de verano y sin él
     - cron: '50 16,17,19,20 * * *'
   workflow_dispatch:
+    inputs:
+      probar:
+        description: 'Prueba del token: noticia con la que lanzar el flujo, sin publicar (vacío = pasada normal)'
+        default: ''
 
 concurrency:
   group: vigia
@@ -33,7 +37,10 @@ jobs:
         env:
           DISPATCH_TOKEN: ${{ secrets.DISPATCH_TOKEN }}
           DESTINO: ${{ secrets.DESTINO }}
-        run: node vigia.mjs ${{ github.event.schedule == '50 16,17,19,20 * * *' && '--franja' || '' }}
+          PROBAR: ${{ inputs.probar }}
+        run: |
+          if [ -n "$PROBAR" ]; then node vigia.mjs --probar "$PROBAR"; exit 0; fi
+          node vigia.mjs ${{ github.event.schedule == '50 16,17,19,20 * * *' && '--franja' || '' }}
 
       - name: Guardar lo visto
         if: always()

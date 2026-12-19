@@ -5,6 +5,8 @@
 //   node vigia.mjs            # una pasada
 //   node vigia.mjs --franja   # en las franjas de anuncios (10:00 y 13:00 en California), mira cada minuto
 //   node vigia.mjs --prueba   # dice qué lanzaría, sin lanzar ni guardar nada
+//   node vigia.mjs --probar https://pokemongo.com/es/news/<slug>   # lanza el flujo con esa noticia SIN publicar
+//                                                                   # (comprueba el token)
 //
 // Variables: DISPATCH_TOKEN (token de GitHub con permiso de Actions en el repositorio de destino) y DESTINO
 // («usuario/repositorio»). Lo ya visto se guarda en vistas.json; la primera vez solo lo apunta, sin lanzar nada.
@@ -35,12 +37,12 @@ async function noticias() {
   throw new Error('No encuentro la lista de noticias');
 }
 
-async function lanzar(n) {
+async function lanzar(n, publicar = true) {
   if (!TOKEN || !DESTINO) throw new Error('Faltan DISPATCH_TOKEN o DESTINO');
   const res = await fetch(`https://api.github.com/repos/${DESTINO}/actions/workflows/${FLUJO}/dispatches`, {
     method: 'POST',
     headers: { authorization: `Bearer ${TOKEN}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' },
-    body: JSON.stringify({ ref: RAMA, inputs: { url: n.url } }),
+    body: JSON.stringify({ ref: RAMA, inputs: { url: n.url, publicar: String(publicar) } }),
   });
   if (res.status !== 204) throw new Error(`GitHub respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
@@ -74,6 +76,14 @@ function franjaRestante() {
   const t = Number(p.hour) * 60 + Number(p.minute);
   const win = [600, 780].find((s) => t >= s - 10 && t < s + 45);
   return win === undefined ? 0 : win + 45 - t;
+}
+
+// prueba del token: lanza el flujo con una noticia concreta, sin publicar
+const probar = args.includes('--probar') ? args[args.indexOf('--probar') + 1] : '';
+if (probar) {
+  await lanzar({ url: probar }, false);
+  console.log(`✓ Flujo lanzado sin publicar: ${probar}`);
+  process.exit(0);
 }
 
 let vistas = cargar();
