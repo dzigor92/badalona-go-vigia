@@ -2,8 +2,9 @@
 // Vigía de anuncios de Pokémon GO: mira la lista de noticias de pokemongo.com en español y, por cada noticia nueva,
 // lanza el flujo «Anuncio nuevo» del repositorio privado del generador, que monta la infografía y la publica.
 //
-//   node vigia.mjs            # una pasada
-//   node vigia.mjs --franja   # en las franjas de anuncios (10:00 y 13:00 en California), mira cada minuto
+//   node vigia.mjs            # una pasada; dentro de una franja de anuncios (10:00 y 13:00 en California), mira cada
+//                             # minuto hasta que acaba la franja
+//   node vigia.mjs --franja   # lo mismo, pero fuera de las franjas no hace nada
 //   node vigia.mjs --prueba   # dice qué lanzaría, sin lanzar ni guardar nada
 //   node vigia.mjs --probar https://pokemongo.com/es/news/<slug>   # lanza el flujo con esa noticia SIN publicar
 //                                                                   # (comprueba el token)
@@ -14,8 +15,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const FILE = new URL('./vistas.json', import.meta.url);
 const args = process.argv.slice(2);
-const franja = args.includes('--franja');
 const prueba = args.includes('--prueba');
+// GitHub no garantiza la hora de las ejecuciones programadas: quien llegue dentro de una franja, se queda mirando
+const franja = args.includes('--franja') || (!prueba && franjaRestante() > 0);
 const DESTINO = process.env.DESTINO ?? '';
 const FLUJO = process.env.FLUJO || 'anuncio.yml';
 const RAMA = process.env.RAMA || 'main';

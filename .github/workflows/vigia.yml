@@ -1,11 +1,13 @@
 # Mira las noticias de pokemongo.com en español y lanza el flujo «Anuncio nuevo» del generador por cada una nueva.
 # Las noticias de eventos salen casi siempre a las 10:00 o a las 13:00 de California (19:00 o 22:00 en España):
-# en esas franjas mira cada minuto; el resto del día, cada 5 minutos (GitHub puede retrasar las programadas).
+# en esas franjas mira cada minuto; el resto del día, en cada pasada. GitHub retrasa o se salta las ejecuciones
+# programadas cuando va cargado, así que quien lo lanza de verdad es un aviso externo cada 5 minutos (cron-job.org,
+# por la API de workflow_dispatch); las de aquí abajo quedan de reserva.
 name: Vigía de anuncios
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '3-58/5 * * * *'
     # franjas: arranca a las :50 de las horas UTC en que empiezan, con horario de verano y sin él
     - cron: '50 16,17,19,20 * * *'
   workflow_dispatch:
